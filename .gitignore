@@ -1,0 +1,14 @@
+# Python cache
+__pycache__/
+*.pyc
+
+# Raw web downloads (230 MB). The checked practice photos are in practice_web/images/.
+practice_web/candidates/
+
+# Streamlit secrets (never upload)
+.streamlit/secrets.toml
+
+# Personal photos: kept on the laptop, not published
+test_images/*/banana_your_*
+results/feature_demo_B01_*
+results/feature_demo_black_banana.png

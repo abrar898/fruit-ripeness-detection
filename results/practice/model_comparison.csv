@@ -1,0 +1,5 @@
+Model,CV_F1_Mean,CV_F1_Std,Train_Accuracy,Test_Accuracy,Test_Precision,Test_Recall,Test_F1
+KNN,0.605,0.05,0.862,0.815,0.555,0.59,0.57
+Decision Tree,0.634,0.056,0.921,0.778,0.696,0.691,0.674
+Random Forest,0.728,0.057,1.0,0.765,0.633,0.605,0.61
+SVM,0.652,0.042,0.812,0.778,0.71,0.726,0.692
