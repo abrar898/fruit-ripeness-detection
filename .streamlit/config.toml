@@ -1,5 +1,22 @@
+# App colours: only 4 colours are used in the whole app.
+#   Forest  #1B4332  sidebar, headings, text
+#   Leaf    #2D6A4F  buttons, "Unripe"
+#   Mango   #F4A261  highlights, "Ripe"
+#   Cream   #FBF7F0  page background (cards are white)
 [theme]
-primaryColor = "#2e7d32"
+base = "light"
+primaryColor = "#2D6A4F"
+backgroundColor = "#FBF7F0"
+secondaryBackgroundColor = "#FFFFFF"
+textColor = "#1B4332"
+borderColor = "#E6DFD0"
+baseRadius = "0.7rem"
+
+[theme.sidebar]
+backgroundColor = "#1B4332"
+secondaryBackgroundColor = "#24533F"
+textColor = "#FBF7F0"
+borderColor = "#2D6A4F"
 
 [browser]
 gatherUsageStats = false

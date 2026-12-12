@@ -63,7 +63,9 @@ Arduino Nano D6 ──[220Ω]──►|── GND     (Red LED:   long leg towar
 
 ```
 fruit-ripeness-detection/
-├── app.py                    Streamlit app: capture → detect → LEDs
+├── app.py                    Streamlit app: sets up the sidebar menu and pages
+├── app_pages/                One file per page: dashboard, detect, history,
+│                             evaluation, arduino_page, how_it_works
 ├── collect_dataset.py        Builds YOUR dataset from the webcam
 ├── train_model.py            Analysis, EDA, training, evaluation, saves the model
 ├── predict.py                Predict one picture (ML test without Arduino)
@@ -79,6 +81,8 @@ fruit-ripeness-detection/
 ├── hardware/arduino_controller.py   PySerial functions
 ├── utils/image_processing.py        Colour feature extraction (OpenCV)
 ├── utils/camera.py                  Webcam helper
+├── utils/web_image.py               Download a picture from an image link
+├── utils/ui.py                      App colours, CSS and shared page helpers
 └── docs/
     ├── REPORT.md             Full lab report template (fill in your real results)
     └── VIVA_GUIDE.md         Concepts explained + viva questions
