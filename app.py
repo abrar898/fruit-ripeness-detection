@@ -14,6 +14,7 @@ It works without the Arduino too (the prediction is just not sent).
 
 import glob
 import os
+import re
 from datetime import datetime
 
 import cv2
@@ -32,8 +33,8 @@ from utils.web_image import load_image_from_url
 BASE_FOLDER = os.path.dirname(os.path.abspath(__file__))
 TEST_IMAGE_FOLDER = os.path.join(BASE_FOLDER, "test_images")
 MAX_IMAGE_SIDE = 1000     # big photos are made smaller so the app stays fast
-CROPPER_MAX_WIDTH = 520   # size of the "select the fruit" picture on the screen
-CROPPER_MAX_HEIGHT = 460
+# Size of the "select the fruit" picture on the screen, for each kind of device.
+CROPPER_SIZE = {"phone": (300, 380), "tablet": (440, 440), "desktop": (440, 460)}
 
 # Colour used for each result on the screen.
 LABEL_COLORS = {"Unripe": "#2e7d32", "Semi-ripe": "#e07b00", "Ripe": "#f5c400", "Unknown": "#6b6b6b"}
@@ -45,16 +46,52 @@ LABEL_MEANING = {
     "Unknown": f"The model was less than {CONFIDENCE_THRESHOLD * 100:.0f}% sure, so it does not guess.",
 }
 
-st.set_page_config(page_title="Fruit Ripeness Detector", page_icon="🍌", layout="wide")
+st.set_page_config(page_title="Fruit Ripeness Detector", page_icon="🍌", layout="wide",
+                   initial_sidebar_state="expanded")
 
-# CSS: the page header, the result card and the LEDs.
+# CSS: the page header, the result card, the LEDs, an always-visible sidebar,
+# and smaller sizes on phones (the @media parts).
 st.markdown("""
 <style>
-.block-container {padding-top: 2rem;}
+.block-container {padding-top: 2rem; max-width: 1300px;}
+
+/* ---- Sidebar always visible: no hide/show buttons ---- */
+section[data-testid="stSidebar"] {transform: none !important; visibility: visible !important;
+    width: 290px !important; min-width: 290px !important; max-width: 290px !important;}
+[data-testid="stSidebarCollapseButton"], [data-testid="stExpandSidebarButton"],
+[data-testid="stSidebarCollapsedControl"], [data-testid="stSidebarResizeHandle"],
+section[data-testid="stSidebar"] div[style*="col-resize"] {display: none !important;}
+
+/* ---- Tablets: a narrower sidebar ---- */
+@media (max-width: 1024px) {
+  section[data-testid="stSidebar"] {width: 240px !important; min-width: 240px !important;
+      max-width: 240px !important;}
+}
+
+/* ---- Phones: the sidebar becomes a full-width panel ABOVE the app ---- */
+@media (max-width: 700px) {
+  [data-testid="stAppViewContainer"] {flex-direction: column !important;}
+  section[data-testid="stSidebar"] {position: relative !important; width: 100% !important;
+      min-width: 100% !important; max-width: 100% !important; height: auto !important;
+      border-bottom: 1px solid rgba(128,128,128,0.3);}
+  section[data-testid="stSidebar"] > div {height: auto !important;}
+  [data-testid="stSidebarUserContent"] {padding-top: 1rem !important; padding-bottom: 1rem !important;}
+  /* On phones Streamlit puts the main page on top of the sidebar; make the page
+     one scrolling column instead: sidebar first, then the app. */
+  [data-testid="stAppViewContainer"] {overflow-y: auto !important;}
+  [data-testid="stMain"] {position: relative !important; height: auto !important; overflow: visible !important;}
+  section[data-testid="stSidebar"] {z-index: auto !important;}
+  /* Keep sidebar buttons side by side (Connect | Disconnect, R S U O) */
+  [data-testid="stSidebar"] [data-testid="stHorizontalBlock"] {flex-wrap: nowrap !important; gap: 0.5rem !important;}
+  [data-testid="stSidebar"] [data-testid="stColumn"] {min-width: 0 !important; width: auto !important; flex: 1 1 0 !important;}
+  .block-container {padding: 1rem 0.8rem !important;}
+}
+
 .hero {background: linear-gradient(120deg, #1b5e20 0%, #7cb342 45%, #fbc02d 75%, #ef6c00 100%);
-       border-radius: 18px; padding: 26px 30px; color: white; margin-bottom: 18px;}
-.hero h1 {color: white; margin: 0; font-size: 2.3rem;}
-.hero p {margin: 6px 0 0 0; font-size: 1.05rem; opacity: 0.95;}
+       border-radius: 18px; padding: clamp(16px, 3vw, 26px) clamp(16px, 3vw, 30px);
+       color: white; margin-bottom: 18px;}
+.hero h1 {color: white; margin: 0; padding: 0; font-size: clamp(1.5rem, 4vw, 2.3rem); line-height: 1.2;}
+.hero p {margin: 6px 0 0 0; font-size: clamp(0.9rem, 2vw, 1.05rem); opacity: 0.95;}
 .pipeline {display: flex; gap: 8px; flex-wrap: wrap; margin-top: 14px;}
 .pipeline span {background: rgba(0,0,0,0.25); padding: 4px 12px; border-radius: 20px; font-size: 0.9rem;}
 .step-title {font-size: 1.15rem; font-weight: 700; margin-bottom: 4px;}
@@ -62,10 +99,15 @@ st.markdown("""
               background: #2e7d32; color: white; text-align: center; line-height: 28px;
               margin-right: 8px; font-size: 0.95rem;}
 .result-card {padding: 18px 22px; border-radius: 14px; margin-bottom: 12px;}
-.result-card h1 {margin: 0; font-size: 2.5rem;}
+.result-card h1 {margin: 0; padding: 0; font-size: clamp(1.8rem, 5vw, 2.5rem);}
 .result-card p {margin: 4px 0 0 0; font-size: 1.05rem;}
 .led-box {text-align: center; padding: 6px;}
-.led {width: 62px; height: 62px; border-radius: 50%; margin: 0 auto 8px auto; border: 3px solid #222;}
+.led {width: clamp(44px, 8vw, 62px); height: clamp(44px, 8vw, 62px); border-radius: 50%;
+      margin: 0 auto 8px auto; border: 3px solid #222;}
+@media (max-width: 700px) {
+  .pipeline span {font-size: 0.78rem; padding: 3px 9px;}
+  .step-title {font-size: 1.05rem;}
+}
 </style>
 """, unsafe_allow_html=True)
 
@@ -92,6 +134,16 @@ def set_new_image(image, source_name):
     st.session_state.image_source = source_name
     st.session_state.image_number += 1      # a new number resets the selection box
     st.session_state.result = None
+
+
+def get_device_type():
+    """Guess phone / tablet / desktop from the browser's User-Agent text."""
+    user_agent = st.context.headers.get("User-Agent", "")
+    if re.search(r"Mobi|iPhone", user_agent):
+        return "phone"
+    if re.search(r"iPad|Tablet|Android", user_agent):
+        return "tablet"
+    return "desktop"
 
 
 def step_title(number, text):
@@ -129,6 +181,19 @@ def show_leds(command):
             f"<div class='led-box'><div class='led' style='background:{color}; box-shadow:{glow}'></div>"
             f"<b>{name}</b><br>{'ON' if is_on else 'OFF'}</div>",
             unsafe_allow_html=True)
+
+
+def describe_training_data(model_name):
+    """One honest line about which images the model was trained on."""
+    if "PRACTICE" in model_name:
+        csv_path = os.path.join(BASE_FOLDER, "practice_web", "practice_data.csv")
+        text = "Trained on {} labelled fruit images (colour features)."
+    else:
+        csv_path = os.path.join(BASE_FOLDER, "dataset", "collected_data.csv")
+        text = "Trained on {} images from our own collected dataset."
+    if not os.path.exists(csv_path):
+        return ""
+    return text.format(len(pd.read_csv(csv_path)))
 
 
 def results_folder_for(model_name):
@@ -199,10 +264,8 @@ with st.sidebar:
 
     st.divider()
     st.subheader("🧠 Model")
-    st.write(f"**{model_data['model_name']}**")
-    if "PRACTICE" in model_data["model_name"]:
-        st.caption("Practice model trained on web photos. Retrain on your own dataset "
-                   "for the OEL submission.")
+    st.write(f"**{model_data['model_name'].split(' (')[0]}**")
+    st.caption(describe_training_data(model_data["model_name"]))
 
 # ===============================================================
 # PAGE HEADER
@@ -289,7 +352,12 @@ with detect_tab:
     if st.session_state.image is None:
         st.info("👆 Take, upload or link a fruit picture to start.")
     else:
-        left, right = st.columns([1.15, 1], gap="large")
+        device = get_device_type()
+        if device == "desktop":
+            left, right = st.columns([1.15, 1], gap="large")     # side by side
+        else:
+            left, right = st.container(), st.container()        # one under the other
+        cropper_max_width, cropper_max_height = CROPPER_SIZE[device]
 
         # ---------- STEP 2: select the fruit ----------
         with left, st.container(border=True):
@@ -300,7 +368,7 @@ with detect_tab:
             height, width = image.shape[:2]
             # Show a smaller copy that fits in this column; the box is converted
             # back to the full-size picture afterwards (divide by "scale").
-            scale = min(CROPPER_MAX_WIDTH / width, CROPPER_MAX_HEIGHT / height, 1.0)
+            scale = min(cropper_max_width / width, cropper_max_height / height, 1.0)
             small = cv2.resize(image, (int(width * scale), int(height * scale)))
             x1, y1, x2, y2 = get_roi_box(small)      # start with the centre box
             pil_image = Image.fromarray(cv2.cvtColor(small, cv2.COLOR_BGR2RGB))
