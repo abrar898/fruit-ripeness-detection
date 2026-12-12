@@ -34,7 +34,18 @@ with st.container(border=True):
         default="📷 Webcam", label_visibility="collapsed")
 
     if source == "📷 Webcam":
-        photo = st.camera_input("Hold the fruit in front of the webcam, then click Take Photo")
+        if get_device_type() == "desktop":
+            camera_column, tips_column = st.columns([3, 2], gap="large")
+        else:
+            camera_column, tips_column = st.container(), st.container()
+        photo = camera_column.camera_input("Hold the fruit in front of the webcam, then click Take Photo",
+                                           width=460 if get_device_type() == "desktop" else "stretch")
+        with tips_column:
+            st.markdown("**Camera not showing?**")
+            st.markdown("1. Click the 🔒 lock icon on the left of the web address.\n"
+                        "2. Set **Camera** to **Allow**.\n"
+                        "3. Reload the page.")
+            st.caption("Tip: use a plain background and good light, and fill the picture with the fruit.")
         # Only use a photo once (when it is new).
         if photo is not None and photo.file_id != st.session_state.last_camera:
             st.session_state.last_camera = photo.file_id

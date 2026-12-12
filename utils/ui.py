@@ -98,6 +98,9 @@ section[data-testid="stSidebar"] div[style*="col-resize"] {{display: none !impor
 .led {{width: clamp(44px, 8vw, 60px); height: clamp(44px, 8vw, 60px); border-radius: 50%;
        margin: 0 auto 8px auto; border: 3px solid {FOREST};}}
 
+/* ---- Camera: hide Streamlit's "Learn how to allow access" link (own steps are shown) ---- */
+[data-testid="stCameraInput"] a {{display: none !important;}}
+
 /* ---- Tablets: a narrower sidebar ---- */
 @media (max-width: 1024px) {{
   section[data-testid="stSidebar"] {{width: 230px !important; min-width: 230px !important;
