@@ -43,7 +43,12 @@ LABEL_MEANING = {
 
 CSS = f"""
 <style>
-.block-container {{padding-top: 2rem; max-width: 1250px;}}
+.block-container {{padding-top: 1.5rem !important; max-width: 1250px;}}
+
+/* ---- Hide Streamlit's top toolbar (Deploy / Share / menu) so nothing covers the page ---- */
+header[data-testid="stHeader"], [data-testid="stToolbar"], [data-testid="stDecoration"] {{display: none !important;}}
+[data-testid="stMain"] {{padding-top: 0 !important;}}
+[data-testid="stSidebarHeader"] {{display: none !important;}}
 h1, h2, h3 {{color: {FOREST};}}
 
 /* ---- Sidebar always visible: no hide/show buttons ---- */
