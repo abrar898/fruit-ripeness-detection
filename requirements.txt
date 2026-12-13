@@ -1,3 +1,4 @@
+# Python libraries for the Fruit Ripeness app (install with: pip install -r requirements.txt)
 opencv-python>=4.8
 numpy>=1.24
 pandas>=2.0
